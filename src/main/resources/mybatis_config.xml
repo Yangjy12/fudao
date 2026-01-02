@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+  PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-config.dtd">
+
+<configuration>
+
+	<!-- 使用Mybaits的日志控制 -->
+	<settings>
+		<setting name="logImpl" value="LOG4J"/>
+		<setting name="mapUnderscoreToCamelCase" value="true"/>	
+	</settings>
+	
+	<!-- 配置PageHelper插件 -->
+	<plugins>
+		<plugin interceptor="com.github.pagehelper.PageInterceptor">
+			<!-- 配置数据库方言 -->
+			<property name="helperDialect" value="mysql"/>
+			<!-- 配置合理化分页 -->
+			<property name="reasonable" value="true"/>
+		</plugin>
+	</plugins>
+	
+	
+	<environments default="default"> <!-- 定义所有的数据库链接,并指定使用哪一个数据源 -->
+		<environment id="default"><!-- 定义数据源名称 -->
+			<transactionManager type="JDBC" /><!-- 事务的提交类型 -->
+			<dataSource type="POOLED"> <!-- 定义一个数据源 ,连接方式为数据库连接池方式 -->
+				<property name="driver" value="com.mysql.jdbc.Driver" />
+				<property name="url" value="jdbc:mysql://127.0.0.1:3306/java" />
+				<property name="username" value="root" />
+				<property name="password" value="123456" />
+			</dataSource>
+		</environment>
+	</environments>
+
+
+	<!-- 加载数据库链接的时候,加载的sql映射 -->
+	<mappers>
+		<!-- 加载mapper XML文件 -->
+		<mapper resource="mapper/UserMapper.xml"/>
+	</mappers>
+</configuration>

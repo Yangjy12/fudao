@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 命名空间要与DAO接口的全类名一致 -->
+<mapper namespace="com.example.demo.dao.IUserDAO">
+    
+    <!-- 多条件查询用户 -->
+    <select id="searchByConditions" resultType="com.example.demo.entity.User">
+        SELECT * FROM user WHERE 1=1
+        <if test="name != null and name != ''">
+            AND name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="age != null">
+            AND age = #{age}
+        </if>
+    </select>
+    
+</mapper>
