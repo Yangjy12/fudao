@@ -114,21 +114,25 @@ public class UserController {
 	@ResponseBody
 	public String uploadImage(@RequestParam("image") MultipartFile image, HttpServletRequest request) throws IOException {
 		if (image.isEmpty()) {
-			return "error: 图片为空";
+			return "error: Image is empty";
 		}
 
 		// 生成唯一文件名
 		String originalFilename = image.getOriginalFilename();
+		if (originalFilename == null || !isValidImageFile(originalFilename)) {
+			return "error: Not a valid image file";
+		}
+		
 		String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
 		String filename = UUID.randomUUID().toString() + extension;
 
-		// 使用相对路径获取保存位置，确保在不同环境下都能正常工作
+		// 获取项目根目录下的images文件夹路径，确保图片保存在源码目录中
 		String realPath = request.getServletContext().getRealPath("/images/");
-		System.out.println("Saving image to: " + realPath); // 调试信息
+		
+		// 创建目录
 		File saveDir = new File(realPath);
 		if (!saveDir.exists()) {
-			boolean created = saveDir.mkdirs();
-			System.out.println("Directory created: " + created); // 调试信息
+			saveDir.mkdirs();
 		}
 
 		// 保存图片
@@ -140,13 +144,50 @@ public class UserController {
 		// 返回图片路径（相对路径）
 		return "/images/" + filename;
 	}
+	
+	// 验证上传的文件是否为图片
+	private boolean isValidImageFile(String filename) {
+		String lowerCaseName = filename.toLowerCase();
+		return lowerCaseName.endsWith(".jpg") || lowerCaseName.endsWith(".jpeg") || 
+			   lowerCaseName.endsWith(".png") || lowerCaseName.endsWith(".gif") || 
+			   lowerCaseName.endsWith(".bmp");
+	}
 
 	// 7. 数据校验 - 更新用户
 	@RequestMapping(value = "/updateAction", method = RequestMethod.POST)
-	public String updateAction(@Validated User user, BindingResult result, @RequestParam(defaultValue = "10") int size, RedirectAttributes redirectAttributes) throws Exception {
+	public String updateAction(@Validated User user, BindingResult result, @RequestParam(value = "imageFile", required = false) MultipartFile imageFile, HttpServletRequest request, @RequestParam(defaultValue = "10") int size, RedirectAttributes redirectAttributes) throws Exception {
 		if (result.hasErrors()) {
 			// 有验证错误，返回编辑页面
 			return "edit";
+		}
+
+		// 如果上传了新图片，则处理图片上传
+		if (imageFile != null && !imageFile.isEmpty()) {
+			// 获取文件名
+			String fileName = imageFile.getOriginalFilename();
+			if (fileName != null && isValidImageFile(fileName)) {
+				// 获取文件后缀
+				String suffix = fileName.substring(fileName.lastIndexOf("."));
+				// 生成唯一文件名
+				String newFileName = UUID.randomUUID().toString() + suffix;
+				
+				// 获取保存路径
+				String savePath = request.getServletContext().getRealPath("/images/");
+				
+				// 创建目录
+				File dir = new File(savePath);
+				if (!dir.exists()) {
+					dir.mkdirs();
+				}
+				// 保存文件
+				File saveFile = new File(dir, newFileName);
+				imageFile.transferTo(saveFile);
+				// 设置用户的新图片路径
+				user.setImagePath("/images/" + newFileName);
+			} else {
+				// 如果不是有效图片文件，可以跳过上传或记录日志
+				System.out.println("Invalid image file: " + fileName);
+			}
 		}
 
 		System.out.println("Updating user with imagePath: " + user.getImagePath());

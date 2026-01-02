@@ -65,7 +65,7 @@
             </div>
             
             <div class="form-group">
-                图片: <input type="file" name="imageFile" id="imageFile" accept="image/*">
+                图片: <input type="file" name="imageFile" id="image" accept="image/*">
                 <div class="image-preview" id="imagePreview">
                     <c:if test="${not empty requestScope.user.imagePath}">
                         <c:choose>
@@ -81,6 +81,7 @@
                         <span>暂无图片</span>
                     </c:if>
                 </div>
+                <button type="button" id="uploadBtn">上传图片</button>
             </div>
             
             <div class="form-group">
@@ -104,44 +105,52 @@
                 $('#imagePreview').html('<img src="' + displayPath + '" alt="当前头像" style="max-width:200px; max-height:200px;">');
             }
 
-            // 预览选中的图片
+            // 预览选中的图片并自动上传
             $('#image').change(function() {
                 var file = this.files[0];
                 if (file) {
+                    // 预览选中的图片
                     var reader = new FileReader();
                     reader.onload = function(e) {
                         $('#imagePreview').html('<img src="' + e.target.result + '" alt="图片预览" style="max-width:200px; max-height:200px;">');
+                        
+                        // 自动上传图片
+                        var formData = new FormData();
+                        formData.append('image', file);
+                        $.ajax({
+                            url: '${pageContext.request.contextPath}/uploadImage',
+                            type: 'POST',
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+                            success: function(response) {
+                                if(response.startsWith('error:')) {
+                                     alert('Image upload failed: ' + response);
+                                } else {
+                                    alert('图片上传成功');
+                                    // 更新隐藏的imagePath字段
+                                    $('#imagePath').val(response);
+                                    // 更新预览图片为上传后的图片
+                                    if (response.startsWith('http://') || response.startsWith('https://')) {
+                                        $('#imagePreview').html('<img src="' + response + '" alt="上传的图片" style="max-width:200px; max-height:200px;">');
+                                    } else {
+                                        $('#imagePreview').html('<img src="${pageContext.request.contextPath}' + response + '" alt="上传的图片" style="max-width:200px; max-height:200px;">');
+                                    }
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                alert('图片上传失败: ' + xhr.responseText || error);
+                            }
+                        });
                     }
                     reader.readAsDataURL(file);
                 }
             });
 
-            // 上传图片
+            // 上传图片按钮功能（如果需要）
             $('#uploadBtn').click(function() {
-                var formData = new FormData();
-                var imageFile = $('#image')[0].files[0];
-                if (imageFile) {
-                    formData.append('image', imageFile);
-                    $.ajax({
-                        url: '${pageContext.request.contextPath}/uploadImage',
-                        type: 'POST',
-                        data: formData,
-                        processData: false,
-                        contentType: false,
-                        success: function(response) {
-                            alert('图片上传成功');
-                            // 更新隐藏的imagePath字段
-                            $('#imagePath').val(response);
-                            // 更新预览图片
-                            $('#imagePreview').html('<img src="' + response + '" alt="上传的图片" style="max-width:200px; max-height:200px;">');
-                        },
-                        error: function() {
-                            alert('图片上传失败');
-                        }
-                    });
-                } else {
-                    alert('请选择图片文件');
-                }
+                // 触发文件选择
+                $('#image').click();
             });
         });
     </script>
